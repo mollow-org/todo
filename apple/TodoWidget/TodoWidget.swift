@@ -71,13 +71,18 @@ struct TodoWidgetView: View {
     if todos.isEmpty {
       Text("Nothing to do").foregroundStyle(.secondary)
     } else {
-      VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: 8) {
         ForEach(shown) { todo in
           HStack(spacing: 8) {
             Button(intent: MarkDone(id: todo.id)) {
-              Image(systemName: "circle").foregroundStyle(.secondary)
+              Image(systemName: "circle")
+                .foregroundStyle(.secondary)
+                .padding(6)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            // Lets the padding make the circle easier to hit, not the row taller.
+            .padding(-6)
             .accessibilityLabel("Mark “\(todo.title)” as done")
             Text(todo.title).lineLimit(1)
           }
@@ -88,7 +93,7 @@ struct TodoWidgetView: View {
             .foregroundStyle(.secondary)
         }
       }
-      .font(.subheadline)
+      .font(.callout)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
   }

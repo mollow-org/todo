@@ -63,3 +63,13 @@ jobs:
       - if: matrix.target == 'windows'
         shell: pwsh
         run: windows\install.ps1
+
+      - if: matrix.target == 'windows'
+        name: Check that Windows can start the app and the widget
+        shell: pwsh
+        run: |
+          $package = Get-AppxPackage org.mollow.todo
+          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!App"
+          $widget = [Activator]::CreateInstance([Type]::GetTypeFromCLSID('AAF93B02-4015-4BB7-9211-17635D07DC16'))
+          Start-Sleep 5
+          Get-Process todo, TodoWidget -ErrorAction Stop

@@ -33,8 +33,12 @@ class TodoWidget : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_DONE = "org.mollow.todo.DONE"
-        private const val ROW_HEIGHT = 40
+
+        // In dp. Keep in step with the layouts.
         private const val PADDING = 16
+        private const val ROW_HEIGHT = 40
+        private const val NOTE_HEIGHT = 24
+        private const val DEFAULT_HEIGHT = 110
 
         fun refreshAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -43,16 +47,18 @@ class TodoWidget : AppWidgetProvider() {
         }
 
         private fun refresh(context: Context, manager: AppWidgetManager, id: Int) {
-            // In portrait, the widget is as tall as its maximum height.
+            // In portrait, the widget is as tall as its maximum height. Not every
+            // launcher knows it yet when the widget is new.
             val height = manager.getAppWidgetOptions(id)
                 .getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-            val fits = ((height - PADDING) / ROW_HEIGHT).coerceAtLeast(1)
-            manager.updateAppWidget(id, build(context, TodoFile(context).open(), fits))
+                .takeIf { it > 0 } ?: DEFAULT_HEIGHT
+            manager.updateAppWidget(id, build(context, TodoFile(context).open(), height - PADDING))
         }
 
-        private fun build(context: Context, todos: List<Todo>, fits: Int): RemoteViews {
-            // The last row makes way for the "+2 more" note.
-            val shown = if (todos.size > fits) todos.take((fits - 1).coerceAtLeast(1)) else todos
+        private fun build(context: Context, todos: List<Todo>, height: Int): RemoteViews {
+            val shown =
+                if (todos.size * ROW_HEIGHT <= height) todos
+                else todos.take(((height - NOTE_HEIGHT) / ROW_HEIGHT).coerceAtLeast(1))
             val views = RemoteViews(context.packageName, R.layout.todo_widget)
             views.removeAllViews(R.id.rows)
             shown.forEach { views.addView(R.id.rows, row(context, it)) }
