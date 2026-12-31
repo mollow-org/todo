@@ -19,11 +19,11 @@ jobs:
       matrix:
         include:
           - { target: web, os: ubuntu-latest }
-          - { target: linux, os: ubuntu-latest }
-          - { target: android, os: ubuntu-latest }
+          - { target: linux, os: ubuntu-latest, download: Todo-linux.tar.gz }
+          - { target: android, os: ubuntu-latest, download: Todo.apk }
           - { target: ios, os: macos-latest }
-          - { target: macos, os: macos-latest }
-          - { target: windows, os: windows-latest }
+          - { target: macos, os: macos-latest, download: Todo-macos.zip }
+          - { target: windows, os: windows-latest, download: Todo-windows.zip }
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     steps:
@@ -46,30 +46,66 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy ninja-build libgtk-3-dev
           flutter build linux
+          tar czf Todo-linux.tar.gz --transform 's,^,Todo/,' build/linux/x64/release/bundle \
+            linux/install.sh linux/plasmoid linux/org.mollow.todo.desktop web/icons/Icon-512.png
 
       - if: matrix.target == 'android'
-        run: flutter build apk
+        run: |
+          flutter build apk
+          cp build/app/outputs/flutter-apk/app-release.apk Todo.apk
 
       - if: matrix.target == 'ios'
         run: flutter build ios --no-codesign
 
-      # Unsigned, as signing with an app group takes a development team.
+      # Signing with an app group takes a development team, so sign for no one
+      # in particular ("-"). Apple silicon doesn't run unsigned apps.
       - if: matrix.target == 'macos'
         run: |
           flutter build macos --config-only
           xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
             -destination generic/platform=macOS -derivedDataPath build/macos -quiet CODE_SIGNING_ALLOWED=NO
+          app=build/macos/Build/Products/Release/Todo.app
+          codesign --force --sign - "$app"/Contents/Frameworks/*
+          codesign --force --sign - --entitlements macos/TodoWidget.entitlements "$app/Contents/PlugIns/TodoWidget.appex"
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" Todo-macos.zip
+
+      - if: matrix.target == 'macos'
+        name: Check that the download starts
+        run: |
+          ditto -x -k Todo-macos.zip "$RUNNER_TEMP/Todo"
+          open "$RUNNER_TEMP/Todo/Todo.app"
+          sleep 10
+          pgrep -lx Todo
 
       - if: matrix.target == 'windows'
-        shell: pwsh
-        run: windows\install.ps1
-
-      - if: matrix.target == 'windows'
-        name: Check that Windows can start the app and the widget
         shell: pwsh
         run: |
-          $package = Get-AppxPackage org.mollow.todo
-          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!App"
+          windows\install.ps1
+          Compress-Archive build\windows\Todo Todo-windows.zip
+
+      - if: matrix.target == 'windows'
+        name: Check that the download installs, keeps the todos and starts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $family = (Get-AppxPackage org.mollow.todo).PackageFamilyName
+          $todos = "$env:LOCALAPPDATA\Packages\$family\LocalCache\Roaming\org.mollow.todo\todos.json"
+          New-Item $todos -Force -Value '[{"id":"1","title":"Buy milk","done":false}]'
+          Expand-Archive Todo-windows.zip $env:RUNNER_TEMP
+          powershell -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\Todo\Install.ps1"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-Content $todos
+          Start-Process "shell:AppsFolder\$family!App"
           $widget = [Activator]::CreateInstance([Type]::GetTypeFromCLSID('AAF93B02-4015-4BB7-9211-17635D07DC16'))
           Start-Sleep 5
-          Get-Process todo, TodoWidget -ErrorAction Stop
+          Get-Process todo, TodoWidget | Format-Table Id, Path
+
+      # Listed under Artifacts on the page of the run.
+      - if: matrix.download
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ matrix.download }}
+          archive: false
+          if-no-files-found: error

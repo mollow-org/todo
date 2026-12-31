@@ -19,12 +19,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.7.2" />
   </ItemGroup>
 
   <ItemGroup>
     <Content Include="Images\**" />
     <Content Include="$(FlutterBuild)\**" LinkBase="app" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Install.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_WindowsAppSDK_Runtime)\tools\MSIX\win10-$(Platform.ToLower())\Microsoft.WindowsAppRuntime.2.msix" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -49,3 +49,21 @@ flutter analyze
 
 Every push is built for all six platforms by
 [GitHub Actions](.github/workflows/build.yml).
+
+### Trying a build
+
+Each push also gives you builds to download, for 90 days. Click the check mark
+next to a commit, or open Checks on a pull request, and follow it to the run.
+The files are under Artifacts, and downloading them takes a GitHub account.
+
+- **Android:** open `Todo.apk` on the phone. Uninstall the previous build first,
+  as each one is signed with a new key.
+- **Windows:** unzip `Todo-windows.zip`, turn on Developer Mode, right-click
+  `Install.ps1` and choose Run with PowerShell. To try the app without the
+  widget, just run `app\todo.exe`.
+- **macOS:** unzip `Todo-macos.zip` and open the app. Then allow it under
+  System Settings > Privacy & Security, as it isn't notarized.
+- **Linux:** unpack `Todo-linux.tar.gz` and run `Todo/linux/install.sh`.
+
+There is no iOS download, as an iPhone only installs apps signed with an Apple
+developer account. The web app needs a server, so it isn't there either.
