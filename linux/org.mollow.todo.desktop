@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Todo
+Comment=A simple todo app
+Exec=todo
+Icon=org.mollow.todo
+Categories=Utility;
+StartupWMClass=org.mollow.todo

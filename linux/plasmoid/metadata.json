@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "org.mollow.todo",
+        "Name": "Todo",
+        "Description": "Your open todos",
+        "Icon": "org.mollow.todo",
+        "Category": "Utilities",
+        "Version": "1.0.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
