@@ -67,3 +67,5 @@ The files are under Artifacts, and downloading them takes a GitHub account.
 
 There is no iOS download, as an iPhone only installs apps signed with an Apple
 developer account. The web app needs a server, so it isn't there either.
+Vercel builds and hosts it on every push instead, as set up in
+[`vercel.json`](vercel.json). Keep its Flutter version in step with the workflow's.
